@@ -1,0 +1,56 @@
+# ===================================================================
+# Docker Compose เวอร์ชันเชื่อมโฟลเดอร์ข้อมูล
+# ===================================================================
+version: '3.8'
+
+services:
+  # --- 1. บริการ n8n ---
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    restart: always
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=${POSTGRES_DB}
+      - DB_POSTGRESDB_USER=${POSTGRES_USER}
+      - DB_POSTGRESDB_PASSWORD=${POSTGRES_PASSWORD}
+      - GENERIC_TIMEZONE=Asia/Bangkok
+      - TZ=Asia/Bangkok
+    volumes:
+      # --- เพิ่มบรรทัดนี้เพื่อเชื่อมโฟลเดอร์ data ของเราเข้าไปใน /data ของ container ---
+      - ./data:/data
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - postgres
+      - chromadb
+
+  # --- 2. บริการ PostgreSQL ---
+  postgres:
+    image: postgres:16
+    restart: always
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # --- 3. บริการ ChromaDB ---
+  chromadb:
+    image: chromadb/chroma:latest
+    restart: always
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+
+# --- ส่วนจัดการพื้นที่จัดเก็บข้อมูลถาวร ---
+volumes:
+  n8n_data:
+  postgres_data:
+  chroma_data:
